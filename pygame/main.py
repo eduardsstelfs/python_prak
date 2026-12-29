@@ -42,6 +42,18 @@ wave_manager = WaveManager(room_number)
 
 running = True
 
+def new_game():
+    room_number = 1
+    room = Room(room_number)
+    player = Player(640, 360)
+    zombies = []
+    bullets = []
+    enemy_projectiles = []
+    weapon = Pistol()
+    wave_manager = WaveManager(room_number)
+
+    return room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager
+
 while running:
 
     dt = clock.tick(settings.FPS) / 1000
@@ -51,6 +63,10 @@ while running:
 
         if event.type == pygame.QUIT:
             running = False
+        if not player.alive:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if restart_button.collidepoint(event.pos):
+                    room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
             
     # Game Over
     if not player.alive:
@@ -58,7 +74,14 @@ while running:
         screen.fill(settings.BLACK)
 
         game_over_font = pygame.font.Font(None, 100)
+        button_font = pygame.font.Font(None, 50)
 
+        restart_button = pygame.Rect(0, 0, 220, 70)
+        restart_button.center = (
+            settings.SCREEN_WIDTH // 2,
+            settings.SCREEN_HEIGHT // 2 + 120
+        )
+        
         game_over_text = game_over_font.render(
             "GAME OVER",
             True,
@@ -74,8 +97,20 @@ while running:
 
         screen.blit(game_over_text, game_over_rect)
 
+        if restart_button.collidepoint(pygame.mouse.get_pos()):
+            button_color = (90, 90, 90)
+        else:
+            button_color = (50, 50, 50)
+        
+        pygame.draw.rect(screen, button_color, restart_button, border_radius=8)
+
+        restart_text = button_font.render("Restart", True, (255, 255, 255))
+        restart_text_rect = restart_text.get_rect(center=restart_button.center)
+        screen.blit(restart_text, restart_text_rect)
+
         pygame.display.flip()
 
+        clock.tick(60)
         continue
 
     # Speletaja atjaunosana
