@@ -5,7 +5,7 @@ import settings
 
 class Room:
 
-    def __init__(self, room_number=1):
+    def __init__(self, room_number=1, is_boss_room=False):
 
         self.rect = pygame.Rect(50, 50, 1180, 620)
 
@@ -14,6 +14,9 @@ class Room:
 
         self.doors_locked = True
         self.room_number = room_number
+
+        self.is_boss_room = is_boss_room
+        self.has_boss_door = (room_number >= settings.LAST_WEAPON_ROOM and not is_boss_room)
 
     def get_walls(self):
 
@@ -150,13 +153,14 @@ class Room:
             pygame.Rect(1200, 310, 30, 100)
         ]
 
-        for door in doors:
+        for i, door in enumerate(doors):
 
-            pygame.draw.rect(
-                screen,
-                settings.DOOR,
-                door
-            )
+            if i == 0 and self.has_boss_door:
+                color = settings.BOSS_DOOR
+            else:
+                color = settings.DOOR
+
+            pygame.draw.rect(screen, color, door)
 
         # Sludzenes
         if self.doors_locked:

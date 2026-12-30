@@ -173,8 +173,10 @@ while running:
     # Parvietosanas uz nakamo istabu
     if exit_direction is not None:
 
+        entering_boss = exit_direction == "top" and room.has_boss_door
+
         room_number += 1
-        room = Room(room_number)
+        room = Room(room_number, is_boss_room=entering_boss)
 
         bullets.clear()
         zombies.clear()
