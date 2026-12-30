@@ -8,7 +8,7 @@ from projectiles import VomitProjectile
 
 class Zombie:
 
-    def __init__(self, x, y, health, speed, radius):
+    def __init__(self, x, y, health, speed, radius, color=settings.GREEN):
 
         self.pos = pygame.Vector2(x, y)
 
@@ -19,6 +19,8 @@ class Zombie:
         self.radius = radius
 
         self.alive = True
+
+        self.color = color
 
     def take_damage(self, damage):
 
@@ -43,13 +45,13 @@ class Zombie:
         # Zombijs
         pygame.draw.circle(
             screen,
-            settings.GREEN,
+            self.color,
             (int(self.pos.x), int(self.pos.y)),
             self.radius
         )
 
         # HP josla
-        bar_width = 40
+        bar_width = max(40, self.radius * 2)
         bar_height = 6
 
         bar_x = self.pos.x - bar_width / 2
@@ -138,3 +140,19 @@ class VomitingZombie(Zombie):
                 )
 
                 self.shoot_timer = 0
+
+class BossZombie(Zombie):
+
+    def __init__(self, x, y):
+
+        super().__init__(
+            x, y,
+            health=400,
+            speed=60,
+            radius=50,
+            color=(140, 40, 180)
+        )
+
+    def update(self, player, dt):
+
+        self.move_towards_player(player, dt)

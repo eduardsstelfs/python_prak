@@ -5,7 +5,7 @@ import settings
 
 from player import Player
 from rooms import Room
-from zombies import NormalZombie, VomitingZombie
+from zombies import NormalZombie, VomitingZombie, BossZombie
 from weapons import Pistol, Shotgun, Automatic
 from waves import WaveManager
 from collision import resolve_zombie_collisions
@@ -166,9 +166,11 @@ while running:
     zombies = [z for z in zombies if z.alive]
 
     # Atjauno vilnu sistemu
-    wave_manager.update(
-        dt, zombies, player, room
-    )
+    if room.is_boss_room:
+        if not zombies:
+            room.unlock_doors()
+    else:
+        wave_manager.update(dt, zombies, player, room)
 
     # Parvietosanas uz nakamo istabu
     if exit_direction is not None:
@@ -181,6 +183,9 @@ while running:
         bullets.clear()
         zombies.clear()
         enemy_projectiles.clear()
+
+        if entering_boss:
+            zombies.append(BossZombie(640, 200))
 
         # Jauna vilnu sistema
         wave_manager = WaveManager(room_number)
@@ -273,17 +278,16 @@ while running:
     # Vilnu pazinojumi
     message = ""
 
-    if wave_manager.completed:
+    if room.is_boss_room:
+        if not zombies:
+            message = "BOSS DEFEATED!"
+
+    elif wave_manager.completed:
 
         message = "ROOM CLEARED!"
 
     elif not zombies:
-
-        remaining = max(
-            0,
-            wave_manager.wave_delay - wave_manager.timer
-        )
-
+        remaining = max(0, wave_manager.wave_delay - wave_manager.timer)
         message = f"Next wave in: {remaining:.1f}"
 
     if message:
