@@ -54,6 +54,33 @@ def new_game():
 
     return room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager
 
+game_state = "menu"
+
+title_font = pygame.font.Font(None, 100)
+button_font = pygame.font.Font(None, 50)
+
+center_x = settings.SCREEN_WIDTH // 2
+center_y = settings.SCREEN_HEIGHT // 2
+
+start_button = pygame.Rect(0, 0, 220, 70)
+start_button.center = (center_x, center_y + 20)
+
+quit_button = pygame.Rect(0, 0, 220, 70)
+quit_button.center = (center_x, center_y + 110)
+
+
+def draw_button(rect, label):
+
+    if rect.collidepoint(pygame.mouse.get_pos()):
+        color = (90, 90, 90)
+    else:
+        color = (50, 50, 50)
+
+    pygame.draw.rect(screen, color, rect, border_radius=8)
+
+    text = button_font.render(label, True, settings.WHITE)
+    screen.blit(text, text.get_rect(center=rect.center))
+
 while running:
 
     dt = clock.tick(settings.FPS) / 1000
@@ -63,11 +90,37 @@ while running:
 
         if event.type == pygame.QUIT:
             running = False
-        if not player.alive:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+            if game_state == "menu":
+
+                if start_button.collidepoint(event.pos):
+                    room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
+                    game_state = "playing"
+
+                elif quit_button.collidepoint(event.pos):
+                    running = False
+
+            elif not player.alive:
+
                 if restart_button.collidepoint(event.pos):
                     room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
-            
+                    
+    # Start menu
+    if game_state == "menu":
+
+        screen.fill(settings.BLACK)
+
+        title = title_font.render("MANOR OF THE DEAD", True, settings.RED)
+        screen.blit(title, title.get_rect(center=(center_x, center_y - 130)))
+
+        draw_button(start_button, "Start")
+        draw_button(quit_button, "Quit")
+
+        pygame.display.flip()
+        continue
+
     # Game Over
     if not player.alive:
 
