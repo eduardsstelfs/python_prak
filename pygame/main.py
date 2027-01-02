@@ -122,7 +122,7 @@ while running:
     # Zombiju kustiba
     for zombie in zombies:
 
-        if isinstance(zombie, VomitingZombie):
+        if isinstance(zombie, (VomitingZombie, BossZombie)):
 
             zombie.update(player, dt, enemy_projectiles)
 

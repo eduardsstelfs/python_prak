@@ -153,6 +153,33 @@ class BossZombie(Zombie):
             color=(140, 40, 180)
         )
 
-    def update(self, player, dt):
+        self.shoot_timer = 0
+        self.angle_offset = 0
+
+    def update(self, player, dt, enemy_projectiles):
 
         self.move_towards_player(player, dt)
+
+        self.shoot_timer += dt
+
+        if self.shoot_timer >= settings.BOSS_SHOOT_INTERVAL:
+
+            self.shoot_timer = 0
+            self.shoot_circle(enemy_projectiles)
+
+    def shoot_circle(self, enemy_projectiles):
+
+        step = 360 / settings.BOSS_BULLET_COUNT
+
+        for i in range(settings.BOSS_BULLET_COUNT):
+
+            direction = pygame.Vector2(1, 0).rotate(
+                i * step + self.angle_offset
+            )
+
+            enemy_projectiles.append(
+                VomitProjectile(self.pos, direction)
+            )
+
+        # Nakamais volley sauj pa skirbam
+        self.angle_offset = (self.angle_offset + step / 2) % 360
