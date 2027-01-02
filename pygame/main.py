@@ -1,14 +1,14 @@
 
 import pygame
-import random
 import settings
 
 from player import Player
 from rooms import Room
-from zombies import NormalZombie, VomitingZombie, BossZombie
+from zombies import VomitingZombie, BossZombie
 from weapons import Pistol, Shotgun, Automatic
 from waves import WaveManager
 from collision import resolve_zombie_collisions
+from menu import Menu
 
 pygame.init()
 
@@ -21,25 +21,6 @@ pygame.display.set_caption("Manor of the Dead")
 
 clock = pygame.time.Clock()
 font = pygame.font.Font(None, 28)
-
-# Sakuma istaba
-room_number = 1
-room = Room(room_number)
-
-# Speletajs
-player = Player(640, 360)
-
-# Zombiju un lozu saraksti
-zombies = []
-bullets = []
-enemy_projectiles = []
-
-# Sakuma ierocis
-weapon = Pistol()
-
-# Vilnu sistema
-wave_manager = WaveManager(room_number)
-
 running = True
 
 def new_game():
@@ -56,114 +37,46 @@ def new_game():
 
 game_state = "menu"
 
-title_font = pygame.font.Font(None, 100)
-button_font = pygame.font.Font(None, 50)
-
-center_x = settings.SCREEN_WIDTH // 2
-center_y = settings.SCREEN_HEIGHT // 2
-
-start_button = pygame.Rect(0, 0, 220, 70)
-start_button.center = (center_x, center_y + 20)
-
-quit_button = pygame.Rect(0, 0, 220, 70)
-quit_button.center = (center_x, center_y + 110)
-
-
-def draw_button(rect, label):
-
-    if rect.collidepoint(pygame.mouse.get_pos()):
-        color = (90, 90, 90)
-    else:
-        color = (50, 50, 50)
-
-    pygame.draw.rect(screen, color, rect, border_radius=8)
-
-    text = button_font.render(label, True, settings.WHITE)
-    screen.blit(text, text.get_rect(center=rect.center))
+menu = Menu()
+room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
 
 while running:
 
     dt = clock.tick(settings.FPS) / 1000
-
+    
     # Notikumi
     for event in pygame.event.get():
 
         if event.type == pygame.QUIT:
             running = False
 
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        elif game_state != "playing":
 
-            if game_state == "menu":
+            action = menu.handle_event(event, game_state)
 
-                if start_button.collidepoint(event.pos):
-                    room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
-                    game_state = "playing"
+            if action == "start":
 
-                elif quit_button.collidepoint(event.pos):
-                    running = False
+                room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
 
-            elif not player.alive:
+                game_state = "playing"
 
-                if restart_button.collidepoint(event.pos):
-                    room_number, room, player, zombies, bullets, enemy_projectiles, weapon, wave_manager = new_game()
-                    
-    # Start menu
-    if game_state == "menu":
+            elif action == "menu":
 
-        screen.fill(settings.BLACK)
+                game_state = "menu"
 
-        title = title_font.render("MANOR OF THE DEAD", True, settings.RED)
-        screen.blit(title, title.get_rect(center=(center_x, center_y - 130)))
+            elif action == "quit":
 
-        draw_button(start_button, "Start")
-        draw_button(quit_button, "Quit")
+                running = False
 
-        pygame.display.flip()
-        continue
+    if not running:
+        break
 
-    # Game Over
-    if not player.alive:
+    # Izvelnu zimesana
+    if game_state != "playing":
 
-        screen.fill(settings.BLACK)
-
-        game_over_font = pygame.font.Font(None, 100)
-        button_font = pygame.font.Font(None, 50)
-
-        restart_button = pygame.Rect(0, 0, 220, 70)
-        restart_button.center = (
-            settings.SCREEN_WIDTH // 2,
-            settings.SCREEN_HEIGHT // 2 + 120
-        )
-        
-        game_over_text = game_over_font.render(
-            "GAME OVER",
-            True,
-            settings.RED
-        )
-
-        game_over_rect = game_over_text.get_rect(
-            center=(
-                settings.SCREEN_WIDTH // 2,
-                settings.SCREEN_HEIGHT // 2
-            )
-        )
-
-        screen.blit(game_over_text, game_over_rect)
-
-        if restart_button.collidepoint(pygame.mouse.get_pos()):
-            button_color = (90, 90, 90)
-        else:
-            button_color = (50, 50, 50)
-        
-        pygame.draw.rect(screen, button_color, restart_button, border_radius=8)
-
-        restart_text = button_font.render("Restart", True, (255, 255, 255))
-        restart_text_rect = restart_text.get_rect(center=restart_button.center)
-        screen.blit(restart_text, restart_text_rect)
+        menu.draw(screen, game_state)
 
         pygame.display.flip()
-
-        clock.tick(60)
         continue
 
     # Speletaja atjaunosana
@@ -218,13 +131,24 @@ while running:
     # Izdzes uzvaretos zombijus
     zombies = [z for z in zombies if z.alive]
 
-    # Atjauno vilnu sistemu
-    if room.is_boss_room:
-        if not zombies:
-            room.unlock_doors()
-    else:
-        wave_manager.update(dt, zombies, player, room)
+    # Zaudas parbaude
+    if not player.alive:
 
+        game_state = "game_over"
+        continue
+
+    # Uzvaras parbaude
+    if room.is_boss_room:
+
+        if not zombies:
+
+            game_state = "victory"
+            continue
+
+    else:
+
+        wave_manager.update(dt, zombies, player, room)
+        
     # Parvietosanas uz nakamo istabu
     if exit_direction is not None:
 
@@ -302,9 +226,19 @@ while running:
     screen.blit(zombie_info, (100, 150))
 
     # Vilnu skaititajs
+    if room.is_boss_room:
+
+        wave_text = "Boss room"
+
+    else:
+
+        wave_text = (
+            f"Wave: {wave_manager.current_wave}/"
+            f"{wave_manager.total_waves}"
+        )
+
     wave_info = font.render(
-        f"Wave: {wave_manager.current_wave}/"
-        f"{wave_manager.total_waves}",
+        wave_text,
         True,
         settings.WHITE
     )
@@ -332,8 +266,7 @@ while running:
     message = ""
 
     if room.is_boss_room:
-        if not zombies:
-            message = "BOSS DEFEATED!"
+        message = ""
 
     elif wave_manager.completed:
 
